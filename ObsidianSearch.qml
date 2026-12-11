@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "FuzzySearch.js" as FuzzySearch
 
@@ -29,13 +30,13 @@ Item {
   readonly property string ensureScript: Qt.resolvedUrl("ensure-note.sh").toString().replace(/^file:\/\//, "")
 
   // Shares the [menu] surface tokens so themes style it like the menu.
-  property color background: Color.menu.background
-  property color foreground: Color.menu.text
-  property color border: Color.menu.border
+  property color background: Commons.Color.menu.background
+  property color foreground: Commons.Color.menu.text
+  property color border: Commons.Color.menu.border
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  property color scrim: Color.menu.scrim
-  property color selectedBackground: Color.menu.selectedBackground
-  property color selectedText: Color.menu.selectedText
+  property color scrim: Commons.Color.menu.scrim
+  property color selectedBackground: Commons.Color.menu.selectedBackground
+  property color selectedText: Commons.Color.menu.selectedText
   readonly property int cornerRadius: Style.cornerRadius
   property string fontFamily: Style.font.menuFamily
   property int contentMargin: Style.spacing.panelPadding
@@ -67,8 +68,8 @@ Item {
     root.filter();
     root.runSearch();
     Qt.callLater(function () {
-        keyCatcher.forceActiveFocus();
-      });
+      keyCatcher.forceActiveFocus();
+    });
   }
 
   function close() {
@@ -296,8 +297,7 @@ Item {
                 aliases.push(alias);
             }
           }
-        } catch (e) {
-        }
+        } catch (e) {}
       }
       var icon = "󰠮";
       if (kind === "Canvas")
@@ -310,18 +310,18 @@ Item {
         icon = "󱘒";
       var aliasText = aliases.join(", ").substring(0, 256);
       rows.push({
-          "icon": icon,
-          "label": parts[0],
-          "detail": aliasText ? kind + " · " + aliasText : kind,
-          "action": uri,
-          "title": parts[0],
-          "domain": path,
-          "tags": aliases,
-          "aliases": aliases,
-          "link": uri,
-          "kind": kind,
-          "rel": path
-        });
+        "icon": icon,
+        "label": parts[0],
+        "detail": aliasText ? kind + " · " + aliasText : kind,
+        "action": uri,
+        "title": parts[0],
+        "domain": path,
+        "tags": aliases,
+        "aliases": aliases,
+        "link": uri,
+        "kind": kind,
+        "rel": path
+      });
     }
     return rows;
   }
@@ -346,25 +346,25 @@ Item {
       if (newRel) {
         var newName = root.safeNameFor(newRel);
         shown.push({
-            "icon": "󱘒",
-            "label": "Create new note - " + newName,
-            "detail": "Create '" + newRel + "' in " + root.vaultName,
-            "action": "obsidian://new?vault=" + encodeURIComponent(root.vaultName) + "&name=" + encodeURIComponent(newName),
-            "title": newName,
-            "domain": root.vaultName,
-            "link": "",
-            "kind": "New Note",
-            "rel": newRel
-          });
+          "icon": "󱘒",
+          "label": "Create new note - " + newName,
+          "detail": "Create '" + newRel + "' in " + root.vaultName,
+          "action": "obsidian://new?vault=" + encodeURIComponent(root.vaultName) + "&name=" + encodeURIComponent(newName),
+          "title": newName,
+          "domain": root.vaultName,
+          "link": "",
+          "kind": "New Note",
+          "rel": newRel
+        });
       }
     }
     shown = shown.filter(function (row) {
-        if (row.kind === "Daily Note")
-          return wantDaily;
-        if (row.kind === "Template")
-          return wantTemplates;
-        return true;
-      });
+      if (row.kind === "Daily Note")
+        return wantDaily;
+      if (row.kind === "Template")
+        return wantTemplates;
+      return true;
+    });
     root.items = shown;
     root.rebuildDisplay();
   }
@@ -401,9 +401,9 @@ Item {
     else if (selectedIndex < 0)
       selectedIndex = 0;
     Qt.callLater(function () {
-        if (displayModel.count > 0)
-          resultList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
-      });
+      if (displayModel.count > 0)
+        resultList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+    });
   }
 
   function select(delta) {
@@ -492,7 +492,7 @@ Item {
       return ["obsidian", row.action];
     var kind = row.kind || "Note";
     var forcedObsidian = kind === "Canvas" || kind === "Base" || kind === "Daily Note" || kind === "Daily Pin" || kind === "Template";
-    var opener = mode === "omawrite" ? "omawrite" : mode === "neovim" ? "nvim" : root.cfg("opener", "") || "obsidian";
+    var opener = mode === "omawrite" ? "omawrite" : mode === "neovim" ? "nvim" : mode === "hype" ? "hype" : root.cfg("opener", "") || "obsidian";
     var lowered = String(opener).toLowerCase();
     if (!forcedObsidian) {
       var abs = root.absPathFor(row.rel);
@@ -500,6 +500,8 @@ Item {
         return [];
       if (lowered === "omawrite")
         return ["omawrite", abs];
+      if (lowered === "hype")
+        return ["hype", "open", abs];
       if (lowered === "neovim" || lowered === "nvim" || lowered === "vim")
         return ["omarchy", "launch", "tui", "--app-id=nvim-obsidian", "nvim", abs];
       if (lowered !== "obsidian")
@@ -542,8 +544,7 @@ Item {
   function killProc(proc) {
     try {
       proc.signal(9);
-    } catch (e) {
-    }
+    } catch (e) {}
     proc.running = false;
   }
 
@@ -689,8 +690,7 @@ Item {
 
       MouseArea {
         anchors.fill: parent
-        onClicked: {
-        }
+        onClicked: {}
       }
 
       Item {
@@ -742,6 +742,12 @@ Item {
           } else if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_N) {
             if (root.cursorActive)
               root.activateIndex(root.selectedIndex, "neovim");
+            else if (displayModel.count > 0)
+              root.cursorActive = true;
+            event.accepted = true;
+          } else if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_H) {
+            if (root.cursorActive)
+              root.activateIndex(root.selectedIndex, "hype");
             else if (displayModel.count > 0)
               root.cursorActive = true;
             event.accepted = true;
