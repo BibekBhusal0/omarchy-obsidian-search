@@ -18,7 +18,7 @@ A beautiful [Obsidian](https://obsidian.md/) vault search menu. Type to filter n
 
 - Omarchy quattro
 - Obsidian
-- `fd`, `jq`, and `python3` (preinstalled on Omarchy)
+- `fd`, `jq`, `python3`, and `wl-clipboard` (preinstalled on Omarchy)
 
 ## Install
 
@@ -40,7 +40,7 @@ o.bind("SUPER", "O", "exec, omarchy-shell shell summon bibek.obsidian-search")
 
 Type to filter, Enter opens the selected note, Escape closes. A query that matches nothing creates `query.md` in the vault root. With an empty query the first row is always today's daily note, opened via Obsidian's `obsidian://daily` URI (it creates the note when missing). Typing `daily` or `today` keeps that row pinned on top.
 
-Shortcuts: Up/Down, Ctrl+K/Ctrl+J, or Ctrl+P/Ctrl+N to move, PageUp/PageDown to jump, Enter to open with the configured opener. Alt+O to force-open the selected note in Obsidian, Alt+W to open it in omawrite, Alt+N to open it in Neovim, Alt+H to open it in Hype.
+Shortcuts: Up/Down, Ctrl+K/Ctrl+J, or Ctrl+P/Ctrl+N to move, PageUp/PageDown to jump, Ctrl+V or Shift+Insert to paste the first line of the clipboard, Enter to open with the configured opener. Alt+O to force-open the selected note in Obsidian, Alt+W to open it in omawrite, Alt+N to open it in Neovim, Alt+H to open it in Hype.
 
 ## Where notes open
 
