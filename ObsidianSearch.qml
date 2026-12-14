@@ -152,6 +152,7 @@ Item {
     return fallback;
   }
   property int maxConfigBytes: 65536
+  property int maxPasteChars: 512
   property int configTimeoutMs: 5000
   readonly property string readScriptPath: Qt.resolvedUrl("read-config").toString().replace(/^file:\/\//, "")
   property string configRaw: ""
@@ -427,6 +428,25 @@ Item {
     root.filter();
   }
 
+  function pasteClipboard() {
+    if (pasteProc.running)
+      return;
+    pasteProc.collected = "";
+    pasteProc.overflowed = false;
+    pasteProc.running = true;
+  }
+
+  // Keep the first line, drop control characters and cap the length, so a
+  // pasted note name behaves like typed text.
+  function applyPaste(text) {
+    if (!root.opened)
+      return;
+    var line = String(text || "").split(/\r?\n/)[0];
+    line = line.replace(/[\u0000-\u001f\u007f]/g, "").trim().substring(0, root.maxPasteChars);
+    if (line)
+      root.setFilter(root.filterText + line);
+  }
+
   function disarmPointer() {
     pointerGate.reset();
   }
@@ -648,6 +668,33 @@ Item {
     id: launchProc
   }
 
+  Process {
+    id: pasteProc
+    property string collected: ""
+    property bool overflowed: false
+    // No --no-newline: SplitParser only emits text that ends in a newline.
+    command: ["wl-paste", "--type", "text"]
+    stdout: SplitParser {
+      onRead: function (data) {
+        if (pasteProc.overflowed)
+          return;
+        pasteProc.collected += data + "\n";
+        if (pasteProc.collected.length > root.maxPasteChars * 4) {
+          pasteProc.overflowed = true;
+          root.killProc(pasteProc);
+        }
+      }
+    }
+    onExited: function (exitCode) {
+      var text = pasteProc.collected;
+      pasteProc.collected = "";
+      // An oversized clipboard still yields its first line; a failure pastes nothing.
+      if (exitCode === 0 || pasteProc.overflowed)
+        root.applyPaste(text);
+      pasteProc.overflowed = false;
+    }
+  }
+
   PointerMoveGate {
     id: pointerGate
     referenceItem: card
@@ -720,6 +767,9 @@ Item {
             event.accepted = true;
           } else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_J || event.key === Qt.Key_N)) {
             root.select(1);
+            event.accepted = true;
+          } else if (((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) || (event.modifiers === Qt.ShiftModifier && event.key === Qt.Key_Insert)) {
+            root.pasteClipboard();
             event.accepted = true;
           } else if (event.key === Qt.Key_PageUp) {
             root.select(-6);
