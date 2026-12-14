@@ -11,6 +11,11 @@ function scoreToken(rawQuery, rawText) {
   var query = caseSensitive ? rawQuery : rawQuery.toLowerCase();
   var text = caseSensitive ? String(rawText) : String(rawText).toLowerCase();
   if (query.length > text.length) return -1;
+  // Cheap subsequence check first: most fields cannot match at all.
+  for (var q = 0, t = 0; q < query.length; t++) {
+    if (t >= text.length) return -1;
+    if (text[t] === query[q]) q++;
+  }
 
   var previous = new Array(text.length);
   for (var j = 0; j < text.length; j++) {
